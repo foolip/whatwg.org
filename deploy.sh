@@ -70,9 +70,12 @@ if [[ ("$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main") ||
           ./whatwg.org ./*.whatwg.org "deploy@$SERVER:/var/www/"
     echo ""
 
-    # Also upload to the Cloudflare R2 bucket, if the R2 credentials are set.
-    # See https://github.com/whatwg/misc-server/issues/107.
-    if [[ "${AWS_ACCESS_KEY_ID:-}" != "" ]]; then
+    # Also upload to the Cloudflare R2 bucket, if the workflow can get
+    # credentials for it (permissions: id-token: write). See
+    # https://github.com/whatwg/misc-server/issues/107.
+    # shellcheck source=resources.whatwg.org/build/r2-credentials.sh
+    source resources.whatwg.org/build/r2-credentials.sh
+    if r2_credentials; then
         header "Uploading to R2"
         for SITE in whatwg.org *.whatwg.org; do
             # Like the rsync above, with --delete. The excludes are a safeguard:
@@ -82,7 +85,7 @@ if [[ ("$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main") ||
                 --exclude "commit-snapshots/*" --exclude "review-drafts/*"
         done
     else
-        header "Skipping R2 upload (no credentials)"
+        header "Skipping R2 upload (no id-token permission)"
     fi
 else
     header "Skipping deploy"

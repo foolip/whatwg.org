@@ -14,9 +14,11 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    # The R2 credentials are secrets of the production environment, which only
-    # the main branch can use. PR builds run without an environment.
-    environment: ${{ github.ref == 'refs/heads/main' && 'production' || '' }}
+    permissions:
+      contents: read
+      # For short-lived R2 upload credentials, see
+      # resources.whatwg.org/build/r2-credentials.sh.
+      id-token: write
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-python@v5
@@ -34,6 +36,3 @@ jobs:
         SERVER: ${{ secrets.MARQUEE_SERVER }}
         SERVER_PUBLIC_KEY: ${{ secrets.MARQUEE_PUBLIC_KEY }}
         SERVER_DEPLOY_KEY: ${{ secrets.MARQUEE_DEPLOY_KEY }}
-        AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        AWS_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT }}

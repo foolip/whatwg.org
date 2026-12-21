@@ -25,7 +25,6 @@ SERVER_PUBLIC_KEY=${SERVER_PUBLIC_KEY:-}
 SERVER_DEPLOY_KEY=${SERVER_DEPLOY_KEY:-}
 EXTRA_FILES=${EXTRA_FILES:-}
 POST_BUILD_STEP=${POST_BUILD_STEP:-}
-AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
 
 if [[ "$GITHUB_ACTIONS" != "true" ]]; then
     echo "Running a local deploy into $WEB_ROOT directory"
@@ -178,9 +177,12 @@ if [[ "$GITHUB_REPOSITORY" == whatwg/* && "$GITHUB_EVENT_NAME" == "push" && "$GI
           "$WEB_ROOT" "deploy@$SERVER:/var/www/"
     echo ""
 
-    # Also upload to the Cloudflare R2 bucket, if the R2 credentials are set.
-    # See https://github.com/whatwg/misc-server/issues/107.
-    if [[ "$AWS_ACCESS_KEY_ID" != "" ]]; then
+    # Also upload to the Cloudflare R2 bucket, if the workflow can get
+    # credentials for it (permissions: id-token: write). See
+    # https://github.com/whatwg/misc-server/issues/107.
+    # shellcheck source=/dev/null
+    source <(curl --fail --silent --show-error https://resources.whatwg.org/build/r2-credentials.sh)
+    if r2_credentials; then
         header "Uploading to R2..."
         R2_BUCKET="s3://whatwg-sites"
         # Like the rsync above, nothing is deleted.
@@ -198,7 +200,7 @@ if [[ "$GITHUB_REPOSITORY" == whatwg/* && "$GITHUB_EVENT_NAME" == "push" && "$GI
             fi
         done
     else
-        header "Skipping R2 upload (no credentials)"
+        header "Skipping R2 upload (no id-token permission)"
     fi
 else
     header "Skipping deploy"
