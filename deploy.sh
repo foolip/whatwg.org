@@ -75,9 +75,11 @@ if [[ ("$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main") ||
     # https://github.com/whatwg/misc-server/issues/107.
     # shellcheck source=resources.whatwg.org/build/r2-credentials.sh
     source resources.whatwg.org/build/r2-credentials.sh
-    if r2_credentials; then
+    # The directories are the hostnames, and the credentials only cover these.
+    SITES=(whatwg.org *.whatwg.org)
+    if r2_credentials "${SITES[@]}"; then
         header "Uploading to R2"
-        for SITE in whatwg.org *.whatwg.org; do
+        for SITE in "${SITES[@]}"; do
             # Like the rsync above, with --delete. The excludes are a safeguard:
             # commit snapshots and review drafts are write-once in R2, so
             # deleting any would fail.

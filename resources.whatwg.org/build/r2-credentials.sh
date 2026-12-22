@@ -8,7 +8,9 @@
 # reads. There are no stored secrets: the exchange
 # (https://github.com/whatwg/misc-server/tree/main/cloudflare/credentials) only
 # gives credentials to .github/workflows/build.yml on the main branch of a
-# whatwg repository, and they can only write that repository's hostnames.
+# whatwg repository, and they can only write that repository's hostnames:
+# <name>.spec.whatwg.org for whatwg/<name>, and for whatwg/whatwg.org the
+# whatwg.org hosts given as arguments (r2_credentials whatwg.org n.whatwg.org).
 #
 # The job needs `permissions: id-token: write`. Without it, r2_credentials
 # returns 1 without printing an error, so callers can skip the upload; any
@@ -31,8 +33,13 @@ r2_credentials() {
         exit 1
     fi
     echo "::add-mask::$OIDC_TOKEN"
+    local BODY=""
+    if [[ $# -gt 0 ]]; then
+        BODY=$(jq --null-input --compact-output '{hosts: $ARGS.positional}' --args "$@")
+    fi
     CREDENTIALS=$(curl --silent --show-error --fail-with-body --request POST \
-        --header "Authorization: Bearer $OIDC_TOKEN" "$R2_CREDENTIALS_URL") || {
+        --header "Authorization: Bearer $OIDC_TOKEN" --header "Content-Type: application/json" \
+        --data "$BODY" "$R2_CREDENTIALS_URL") || {
         echo "Couldn't get R2 credentials: $CREDENTIALS" >&2
         exit 1
     }
