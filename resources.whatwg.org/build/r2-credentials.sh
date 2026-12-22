@@ -16,7 +16,8 @@
 # returns 1 without printing an error, so callers can skip the upload; any
 # other failure is an error.
 
-R2_CREDENTIALS_URL=${R2_CREDENTIALS_URL:-https://whatwg-sites-credentials.whatwg.workers.dev/}
+# Moves to https://sts.whatwg.org/ once the whatwg.org zone is on Cloudflare.
+R2_CREDENTIALS_URL=${R2_CREDENTIALS_URL:-https://sts.whatwg.workers.dev/}
 # Must match AUDIENCE in the exchange's wrangler.jsonc.
 R2_AUDIENCE=whatwg-sites
 
