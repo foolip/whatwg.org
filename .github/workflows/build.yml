@@ -32,10 +32,10 @@ jobs:
     - run: shellcheck resources.whatwg.org/build/*.sh
     # Short-lived credentials for the Cloudflare R2 bucket, which deploy.sh
     # uploads to when they're set. See
-    # https://github.com/whatwg/misc-server/tree/main/cloudflare.
+    # https://github.com/whatwg/sts.
     - name: Get R2 credentials
       if: github.ref == 'refs/heads/main'
-      uses: whatwg/misc-server/cloudflare/credentials@main
+      uses: whatwg/sts@main
       with:
         # The directories are the hostnames, as in deploy.sh.
         hosts: whatwg.org *.whatwg.org

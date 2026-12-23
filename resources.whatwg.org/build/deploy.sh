@@ -181,9 +181,8 @@ else
 fi
 
 # Upload to the Cloudflare R2 bucket whenever R2 credentials are set: in GitHub
-# Actions by the step before (whatwg/misc-server's cloudflare/credentials
-# action, only on main), or by hand with an R2 API token. See
-# https://github.com/whatwg/misc-server/issues/107.
+# Actions by the step before (the whatwg/sts action, only on main), or by hand
+# with an R2 API token. See https://github.com/whatwg/misc-server/issues/107.
 if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then
     header "Uploading to R2..."
     R2_BUCKET="s3://whatwg-sites"
