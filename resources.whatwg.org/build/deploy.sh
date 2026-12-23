@@ -175,7 +175,6 @@ if [[ "$GITHUB_REPOSITORY" == whatwg/* && "$GITHUB_EVENT_NAME" == "push" && "$GI
     # --chmod=D755,F644 means read-write for user, read-only for others.
     rsync --verbose --archive --chmod=D755,F644 --compress \
           "$WEB_ROOT" "deploy@$SERVER:/var/www/"
-    echo ""
 else
-    header "Skipping deploy to the WHATWG server"
+    header "Skipping deploy"
 fi
