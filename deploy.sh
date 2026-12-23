@@ -73,20 +73,3 @@ else
     header "Skipping deploy to the WHATWG server"
 fi
 
-# Upload to the Cloudflare R2 bucket whenever R2 credentials are set: in GitHub
-# Actions by the step before (the whatwg/sts action, only on main, for the
-# hosts named there), or by hand with an R2 API token. See
-# https://github.com/whatwg/misc-server/issues/107.
-if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then
-    header "Uploading to R2"
-    # The directories are the hostnames.
-    for SITE in whatwg.org *.whatwg.org; do
-        # Like the rsync above, with --delete. The excludes are a safeguard:
-        # commit snapshots and review drafts are write-once in R2, so
-        # deleting any would fail.
-        aws s3 sync --delete "$SITE/" "s3://whatwg-sites/$SITE/" \
-            --exclude "commit-snapshots/*" --exclude "review-drafts/*"
-    done
-else
-    header "Skipping R2 upload (no credentials)"
-fi
