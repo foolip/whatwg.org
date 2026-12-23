@@ -69,26 +69,24 @@ if [[ ("$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main") ||
     rsync --verbose --archive --chmod=D755,F644 --compress --delete \
           ./whatwg.org ./*.whatwg.org "deploy@$SERVER:/var/www/"
     echo ""
-
-    # Also upload to the Cloudflare R2 bucket, if the workflow can get
-    # credentials for it (permissions: id-token: write). See
-    # https://github.com/whatwg/misc-server/issues/107.
-    # shellcheck source=resources.whatwg.org/build/r2-credentials.sh
-    source resources.whatwg.org/build/r2-credentials.sh
-    # The directories are the hostnames, and the credentials only cover these.
-    SITES=(whatwg.org *.whatwg.org)
-    if r2_credentials "${SITES[@]}"; then
-        header "Uploading to R2"
-        for SITE in "${SITES[@]}"; do
-            # Like the rsync above, with --delete. The excludes are a safeguard:
-            # commit snapshots and review drafts are write-once in R2, so
-            # deleting any would fail.
-            aws s3 sync --delete "$SITE/" "s3://whatwg-sites/$SITE/" \
-                --exclude "commit-snapshots/*" --exclude "review-drafts/*"
-        done
-    else
-        header "Skipping R2 upload (no id-token permission)"
-    fi
 else
-    header "Skipping deploy"
+    header "Skipping deploy to the WHATWG server"
+fi
+
+# Upload to the Cloudflare R2 bucket whenever R2 credentials are set: in GitHub
+# Actions by the step before (whatwg/misc-server's cloudflare/credentials
+# action, only on main, for the hosts named there), or by hand with an R2 API
+# token. See https://github.com/whatwg/misc-server/issues/107.
+if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then
+    header "Uploading to R2"
+    # The directories are the hostnames.
+    for SITE in whatwg.org *.whatwg.org; do
+        # Like the rsync above, with --delete. The excludes are a safeguard:
+        # commit snapshots and review drafts are write-once in R2, so
+        # deleting any would fail.
+        aws s3 sync --delete "$SITE/" "s3://whatwg-sites/$SITE/" \
+            --exclude "commit-snapshots/*" --exclude "review-drafts/*"
+    done
+else
+    header "Skipping R2 upload (no credentials)"
 fi

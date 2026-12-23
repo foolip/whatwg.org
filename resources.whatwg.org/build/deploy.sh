@@ -176,32 +176,31 @@ if [[ "$GITHUB_REPOSITORY" == whatwg/* && "$GITHUB_EVENT_NAME" == "push" && "$GI
     rsync --verbose --archive --chmod=D755,F644 --compress \
           "$WEB_ROOT" "deploy@$SERVER:/var/www/"
     echo ""
-
-    # Also upload to the Cloudflare R2 bucket, if the workflow can get
-    # credentials for it (permissions: id-token: write). See
-    # https://github.com/whatwg/misc-server/issues/107.
-    # shellcheck source=/dev/null
-    source <(curl --fail --silent --show-error https://resources.whatwg.org/build/r2-credentials.sh)
-    if r2_credentials; then
-        header "Uploading to R2..."
-        R2_BUCKET="s3://whatwg-sites"
-        # Like the rsync above, nothing is deleted.
-        aws s3 sync "$WEB_ROOT/" "$R2_BUCKET/$WEB_ROOT/" \
-            --exclude "$COMMITS_DIR/*" --exclude "$REVIEW_DRAFTS_DIR/*"
-        # Commit snapshots and review drafts are write-once in R2 (bucket lock),
-        # so upload each directory only if it isn't there yet, e.g. when a deploy
-        # is re-run.
-        for DIR in "$WEB_ROOT/$COMMITS_DIR"/*/ "$WEB_ROOT/$REVIEW_DRAFTS_DIR"/*/; do
-            [[ -d "$DIR" ]] || continue
-            if [[ -n "$(aws s3 ls "$R2_BUCKET/$DIR" || true)" ]]; then
-                echo "$DIR is already in R2, skipping"
-            else
-                aws s3 sync "$DIR" "$R2_BUCKET/$DIR"
-            fi
-        done
-    else
-        header "Skipping R2 upload (no id-token permission)"
-    fi
 else
-    header "Skipping deploy"
+    header "Skipping deploy to the WHATWG server"
+fi
+
+# Upload to the Cloudflare R2 bucket whenever R2 credentials are set: in GitHub
+# Actions by the step before (whatwg/misc-server's cloudflare/credentials
+# action, only on main), or by hand with an R2 API token. See
+# https://github.com/whatwg/misc-server/issues/107.
+if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then
+    header "Uploading to R2..."
+    R2_BUCKET="s3://whatwg-sites"
+    # Like the rsync above, nothing is deleted.
+    aws s3 sync "$WEB_ROOT/" "$R2_BUCKET/$WEB_ROOT/" \
+        --exclude "$COMMITS_DIR/*" --exclude "$REVIEW_DRAFTS_DIR/*"
+    # Commit snapshots and review drafts are write-once in R2 (bucket lock),
+    # so upload each directory only if it isn't there yet, e.g. when a deploy
+    # is re-run.
+    for DIR in "$WEB_ROOT/$COMMITS_DIR"/*/ "$WEB_ROOT/$REVIEW_DRAFTS_DIR"/*/; do
+        [[ -d "$DIR" ]] || continue
+        if [[ -n "$(aws s3 ls "$R2_BUCKET/$DIR" || true)" ]]; then
+            echo "$DIR is already in R2, skipping"
+        else
+            aws s3 sync "$DIR" "$R2_BUCKET/$DIR"
+        fi
+    done
+else
+    header "Skipping R2 upload (no credentials)"
 fi
