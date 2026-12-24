@@ -33,15 +33,23 @@ jobs:
         SERVER: ${{ secrets.MARQUEE_SERVER }}
         SERVER_PUBLIC_KEY: ${{ secrets.MARQUEE_PUBLIC_KEY }}
         SERVER_DEPLOY_KEY: ${{ secrets.MARQUEE_DEPLOY_KEY }}
-    # The sites, for the deploy job. The directories are the hostnames.
+    # What the build generated, for the deploy job, which checks out the rest:
+    # whatwg/sg's content, the snapshot logos and the browser logos.
+    - name: Collect the generated files
+      if: (github.event_name == 'push' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main'
+      run: |
+        git diff --exit-code --stat  # the deploy wouldn't get changes to files in git
+        mkdir generated
+        git ls-files -z --others -- ':(glob)whatwg.org/**' ':(glob)*.whatwg.org/**' |
+          xargs -0 cp --parents --target-directory=generated
+        find generated -type f
     - uses: actions/upload-artifact@v7
       if: (github.event_name == 'push' || github.event_name == 'repository_dispatch') && github.ref == 'refs/heads/main'
       with:
-        name: site
-        path: |
-          whatwg.org
-          *.whatwg.org
+        name: generated
+        path: generated
         include-hidden-files: true
+        if-no-files-found: error
         retention-days: 1
   # Uploads the sites to the Cloudflare R2 bucket, with short-lived credentials,
   # deleting what the build no longer produces. A job of its own, so that none
@@ -55,6 +63,21 @@ jobs:
     environment: production
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       id-token: write
     steps:
+    # The sites are mostly files in the repository (the lists.whatwg.org and
+    # forums.whatwg.org archives are 1.3 GB), so they come from a checkout,
+    # which runs nothing from the repository, plus what the build generated.
+    - uses: actions/checkout@v4
+      with:
+        path: repository
+        persist-credentials: false
+    - run: mkdir site && mv repository/whatwg.org repository/*.whatwg.org site/
+    - uses: actions/download-artifact@v8
+      with:
+        name: generated
+        path: site
     - uses: whatwg/deploy@main
+      with:
+        path: site
